@@ -4,6 +4,9 @@ on:
 jobs:
   build:
     runs-on: macos-14
+    timeout-minutes: 90
+    permissions:
+      contents: read
     steps:
       - name: Download project zip from release (tag ios-src)
         env:
@@ -15,8 +18,12 @@ jobs:
       - name: Unzip
         run: |
           cd src
-          for z in *.zip; do unzip -q "$z"; done
+          for z in *.zip; do ditto -x -k "$z" .; done
           find . -maxdepth 3 -name "Unity-iPhone.xcodeproj"
+      - name: Restore execute permission (lost in Windows zip)
+        run: |
+          find src -name "*.sh" -exec chmod +x {} +
+          find src -type d -path "*Il2CppOutputProject/IL2CPP/build*" -exec chmod -R +x {} +
       - name: Build unsigned app
         run: |
           PROJ=$(find src -maxdepth 3 -name "Unity-iPhone.xcodeproj" | head -1)
